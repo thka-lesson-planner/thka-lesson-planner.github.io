@@ -9,4 +9,4 @@
   Leave it empty ("") and the planner uses the free built-in activity bank only.
   The address must end in .workers.dev, or be added to connect-src in index.html.
 */
-var CLAUDE_RELAY_URL = "https://thka-planner-ai.ja.workers.dev";
+var CLAUDE_RELAY_URL = "https://thka-planner-ai.rubyjoaquin.workers.dev";
