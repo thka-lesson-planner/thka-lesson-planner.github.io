@@ -379,8 +379,9 @@ $("skipai").onclick=skipAI;
 (function init(){
   // Claude is the default once its relay is connected; a teacher's own choice in Advanced always wins.
   var co=$("eng").querySelector("option[value=claude]");if(!relayUrl()){co.disabled=true;co.textContent="Claude AI: not connected to this site yet";}
-  var sv=read("tka:engpick",null);if(sv==null)sv=relayUrl()?"claude":read("tka:eng","cpu");
-  sv=sv==="browser"?"cpu":sv==="sample"?"bank":sv;if(["claude","cpu","gpu","bank"].indexOf(sv)<0)sv="cpu";if(sv==="claude"&&!relayUrl())sv="cpu";
+  // Everyone starts on the free on-device AI; Claude only once this browser has been unlocked with a planner password.
+  var sv=read("tka:engpick",null);if(sv==null)sv=claudeUnlocked()?"claude":read("tka:eng","cpu");
+  sv=sv==="browser"?"cpu":sv==="sample"?"bank":sv;if(["claude","cpu","gpu","bank"].indexOf(sv)<0)sv="cpu";if(sv==="claude"&&!claudeUnlocked())sv="cpu";
   $("eng").value=sv;
   var fv=+read("tka:fe",3);$("fe").value=FEG[fv]?fv:3;$("fel").textContent=FEL[feLevel()];
   $("fe").oninput=function(){$("fel").textContent=FEL[feLevel()];write("tka:fe",feLevel());};

@@ -7,6 +7,9 @@
   named ANTHROPIC_API_KEY, never in code) and streams Claude's answer back.
 
   Guard rails, so nobody can use this relay as a free general-purpose AI:
+  - Every request needs a planner password. Passwords live in the Cloudflare secret PLANNER_PASSWORDS
+    as "name:password" pairs separated by commas (passwords of at least 8 characters), so each person
+    can have their own and any one can be removed. With no passwords set, Claude is locked for everyone.
   - Only the planner's own web address may call it (ALLOWED_ORIGINS).
   - The model, effort level and answer length are fixed here, not chosen by the caller.
   - Prompt sizes are capped, and an optional rate limit caps requests per visitor.
@@ -68,6 +71,31 @@ export function readBody(b) {
   return { system, messages, visible };
 }
 
+async function sha(s) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s))));
+}
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let x = 0;
+  for (let i = 0; i < a.length; i++) x |= a[i] ^ b[i];
+  return x === 0;
+}
+// Returns the name that goes with a password, or null. Compares fixed-length hashes so timing reveals nothing.
+export async function whoIs(pass, env) {
+  const list = String(env.PLANNER_PASSWORDS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (typeof pass !== "string" || !pass || pass.length > 200 || !list.length) return null;
+  const h = await sha(pass);
+  let who = null;
+  for (const item of list) {
+    const i = item.indexOf(":");
+    const name = i > 0 ? item.slice(0, i).trim() : "teacher";
+    const pw = i > 0 ? item.slice(i + 1).trim() : item;
+    if (pw.length < 8) continue;
+    if (same(h, await sha(pw)) && !who) who = name;
+  }
+  return who;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = allowedOrigin(request, env);
@@ -83,14 +111,23 @@ export default {
       if (!success) return json(429, { error: "Too many AI requests in a short time. Please wait a minute and try again." }, h);
     }
 
-    let body;
+    let raw;
     try {
       const text = await request.text();
       if (text.length > MAX_SYSTEM_CHARS + MAX_MESSAGES * MAX_MESSAGE_CHARS + 2000) return json(413, { error: "Request too large." }, h);
-      body = readBody(JSON.parse(text));
+      raw = JSON.parse(text);
     } catch (e) {
-      body = "Bad request.";
+      return json(400, { error: "Bad request." }, h);
     }
+
+    // The password check comes before anything that costs money.
+    if (!String(env.PLANNER_PASSWORDS || "").trim()) return json(401, { error: "Claude passwords haven't been set up on the relay yet.", locked: true }, h);
+    const name = await whoIs(raw && raw.pass, env);
+    if (!name) return json(401, { error: "That Claude password wasn't accepted.", locked: true }, h);
+    if (raw.check === true) return json(200, { ok: true }, h); // "Unlock" button: checks the password without calling Claude
+    console.log("Claude request by", name);
+
+    const body = readBody(raw);
     if (typeof body === "string") return json(400, { error: body }, h);
 
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1 });

@@ -50,13 +50,38 @@ You need:
 
    Commit and push. The site shows **● Claude AI ready** in the Make an activity box once it's live.
 
+## Planner passwords (who can use Claude)
+
+Claude is locked until someone enters a planner password. Everyone else can still use the free on-device AI (Reliable and Fast modes) and the activity bank. The relay checks the password on every request, so the lock can't be bypassed by editing the website.
+
+**Set the passwords** in the Cloudflare dashboard:
+
+1. Go to **Workers & Pages → thka-planner-ai → Settings → Variables and Secrets** and click **Add**.
+2. Set the type to **Secret** and the name to `PLANNER_PASSWORDS`.
+3. For the value, give each person a name and a password, separated by commas:
+
+   ```
+   ms-smith:sunflower-river-42, mr-lee:purple-kite-skates, office:maple-tree-lantern
+   ```
+
+   - Each password must be at least 8 characters. Shorter ones are ignored.
+   - Long, made-up phrases work best.
+4. Save. It takes effect within seconds, with no redeploy needed.
+
+**Remove someone's access** by editing the secret and deleting their `name:password` entry. The next time they use Claude, the planner locks itself and switches back to the free on-device AI.
+
+**See who is using Claude** in the dashboard under **Logs**, which shows a "Claude request by …" line for each request.
+
+If `PLANNER_PASSWORDS` isn't set at all, Claude is locked for everyone.
+
 ## Protecting your bill
 
 - **Set a monthly spend limit** in the Anthropic Console (Settings → Limits). This is the hard ceiling on cost.
 - Only the address in `ALLOWED_ORIGINS` (`wrangler.toml`) may use the relay. If the site moves to a new address, update it and run `npx wrangler deploy` again.
 - Each visitor is limited to 20 AI requests per minute (the `[[ratelimits]]` block in `wrangler.toml`).
+- Only people with a planner password can use Claude (see above).
 - The relay fixes the model (Claude Opus 5.5), the effort level and the answer length. Callers can't change them, and long prompts are rejected.
-- Note that the website-address check is enforced by browsers. Someone determined could still call the relay from a script, so the spend limit and rate limit are the real protection.
+- Note that the website-address check is enforced by browsers, so someone could call the relay from a script. The planner passwords and the spend limit are what actually protect the bill.
 
 ## Changing or removing the key
 

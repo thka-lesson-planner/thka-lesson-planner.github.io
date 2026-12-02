@@ -42,7 +42,7 @@
       <div hidden><select id="gm"></select><select id="gd"></select></div>
       <label class="f" for="bud">Weekly supply budget ($)</label><input type="text" id="bud" inputmode="numeric" maxlength="4" value="45">
       <label class="f">AI helper <span class="st" id="st"></span></label>
-      <div class="btns" style="margin-top:6px"><button class="btn alt" id="setup" type="button" hidden>Set up AI helper</button></div>
+      <div class="btns" style="margin-top:6px"><button class="btn alt" id="setup" type="button" hidden>Set up AI helper</button><button class="btn alt sm" id="cl-unlock" type="button" hidden>&#128274; Unlock Claude AI</button><button class="btn alt sm" id="cl-lock" type="button" hidden>&#128274; Lock Claude AI</button></div>
       <progress id="prog" max="100" value="0" hidden></progress>
       <p class="note" id="dlnote" aria-live="polite"></p>
       <p class="note" id="wnote"></p>
@@ -78,6 +78,7 @@
 <dialog id="guard"><div id="gbody"></div></dialog>
 <dialog id="dlg"><div id="dbody"></div></dialog>
 <dialog id="rdlg"><div id="rbody"></div></dialog>
+<dialog id="udlg"><div id="ubody"></div></dialog>
 <div id="pp"></div>
 <!-- The planner code, split into parts that load in this order (each part can use what the earlier parts define). -->
 <script src="js/config.js"></script>
@@ -88,6 +89,7 @@
 <script src="js/tools.js"></script>
 <script src="js/signs.js"></script>
 <script src="js/app.js"></script>
+<script src="js/lock.js"></script>
 <script src="js/kids.js"></script>
 </body>
 </html>

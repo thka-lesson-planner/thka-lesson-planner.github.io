@@ -36,10 +36,10 @@ before(async () => {
 after(() => server.close());
 
 const ORIGIN = "https://thka-lesson-planner.github.io";
-const env = () => ({ ANTHROPIC_API_KEY: "sk-test-not-real", ALLOWED_ORIGINS: ORIGIN, ANTHROPIC_BASE_URL: base });
+const env = () => ({ ANTHROPIC_API_KEY: "sk-test-not-real", ALLOWED_ORIGINS: ORIGIN, ANTHROPIC_BASE_URL: base, PLANNER_PASSWORDS: "ms-smith:sunflower-river-42, mr-lee:short, office:blue:green:12345" });
 const req = (body, origin = ORIGIN, method = "POST") =>
   new Request("https://relay.example/", { method, headers: { Origin: origin, "Content-Type": "application/json" }, body: method === "POST" ? JSON.stringify(body) : undefined });
-const good = { system: "You are a teacher.", messages: [{ role: "user", content: "dinosaurs" }], max: 180 };
+const good = { pass: "sunflower-river-42", system: "You are a teacher.", messages: [{ role: "user", content: "dinosaurs" }], max: 180 };
 const lines = async (res) => (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
 
 test("rejects other websites", async () => {
@@ -54,7 +54,7 @@ test("answers the browser's CORS check", async () => {
 });
 
 test("rejects oversized or malformed prompts", async () => {
-  for (const b of [{ messages: [] }, { system: "x".repeat(7000), messages: good.messages }, { messages: [{ role: "system", content: "hi" }] }, { messages: [{ role: "user", content: "x".repeat(5000) }] }]) {
+  for (const b of [{ pass: good.pass, messages: [] }, { pass: good.pass, system: "x".repeat(7000), messages: good.messages }, { pass: good.pass, messages: [{ role: "system", content: "hi" }] }, { pass: good.pass, messages: [{ role: "user", content: "x".repeat(5000) }] }]) {
     const res = await worker.fetch(req(b), env(), {});
     assert.equal(res.status, 400);
   }
@@ -99,4 +99,36 @@ test("turns API errors into a friendly message", async () => {
 test("refuses to run without a key", async () => {
   const res = await worker.fetch(req(good), { ALLOWED_ORIGINS: ORIGIN }, {});
   assert.equal(res.status, 500);
+});
+
+test("locks Claude without a valid password, before any Claude call", async () => {
+  mode = "ok"; last = null;
+  for (const pass of [undefined, "", "wrong-password", "short", "SUNFLOWER-RIVER-42"]) {
+    const res = await worker.fetch(req({ ...good, pass }), env(), {});
+    assert.equal(res.status, 401);
+    assert.equal((await res.json()).locked, true);
+  }
+  assert.equal(last, null);
+});
+
+test("checks a password for free with the Unlock button", async () => {
+  last = null;
+  const res = await worker.fetch(req({ check: true, pass: "sunflower-river-42" }), env(), {});
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true });
+  assert.equal(last, null);
+  const bad = await worker.fetch(req({ check: true, pass: "nope-nope-nope" }), env(), {});
+  assert.equal(bad.status, 401);
+});
+
+test("accepts a password containing a colon", async () => {
+  const res = await worker.fetch(req({ check: true, pass: "blue:green:12345" }), env(), {});
+  assert.equal(res.status, 200);
+});
+
+test("stays locked for everyone when no passwords are set", async () => {
+  const e = env(); delete e.PLANNER_PASSWORDS;
+  const res = await worker.fetch(req(good), e, {});
+  assert.equal(res.status, 401);
+  assert.match((await res.json()).error, /haven't been set up/);
 });

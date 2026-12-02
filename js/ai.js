@@ -43,15 +43,16 @@ function pickModel(){var cores=navigator.hardwareConcurrency||2;
 function curModel(){var s=$("cm").value,k=s==="auto"?pickModel():(CM[s]?s:"light"),cap=read("tka:cap","");
   if(cap&&CMORDER.indexOf(cap)>=0&&CMORDER.indexOf(k)>CMORDER.indexOf(cap))k=cap;return k;}
 var MODELN={light:"Light",balanced:"Balanced",heavy:"Powerful"};
-function engReady(){var e=$("eng").value;return e==="claude"?(AI.active==="claude"&&!!relayUrl()):e==="cpu"?(AI.active==="cpu"&&AI.cpuKey===curModel()&&!!AI.cpu):e==="gpu"?(AI.active==="gpu"&&!!AI.web):false;}
-function engCached(){var e=$("eng").value;return e==="claude"?!!relayUrl():e==="cpu"?read("tka:gguf:"+curModel(),false)===true:e==="gpu"?read("tka:wllm:"+WM.id,false)===true:false;}
+function engReady(){var e=$("eng").value;return e==="claude"?(AI.active==="claude"&&claudeUnlocked()):e==="cpu"?(AI.active==="cpu"&&AI.cpuKey===curModel()&&!!AI.cpu):e==="gpu"?(AI.active==="gpu"&&!!AI.web):false;}
+function engCached(){var e=$("eng").value;return e==="claude"?claudeUnlocked():e==="cpu"?read("tka:gguf:"+curModel(),false)===true:e==="gpu"?read("tka:wllm:"+WM.id,false)===true:false;}
 function refresh(){
   var e=$("eng").value,k=curModel(),ready=engReady(),cached=engCached(),sc=$("pol").value;
   write("tka:eng",e);$("cmrow").hidden=e!=="cpu";$("polrow").hidden=$("pm").hidden=e==="bank";
   $("pm").textContent="\u2728 Make "+(sc==="next"?"next week":sc==="month"?"this month":"this week")+" more imaginative";
   var bad=read("tka:gpubad",false)===true;
   if(e==="claude"){$("setup").hidden=true;$("cmrow").hidden=true;
-    if(relayUrl()){status(true,"\u25CF Claude AI ready");$("wnote").textContent="Activities are written by Claude, an AI from Anthropic, over the internet. Your idea and the activity text are sent to Claude; your planners stay in this browser.";}
+    if(relayUrl()&&!claudePass()){status(false,"\uD83D\uDD12 Claude AI locked");$("wnote").textContent="Claude needs a planner password. Press \u201CUnlock Claude AI\u201D, or choose Reliable mode under Advanced to use the free on-device AI.";}
+    else if(relayUrl()){status(true,"\u25CF Claude AI ready");$("wnote").textContent="Activities are written by Claude, an AI from Anthropic, over the internet. Your idea and the activity text are sent to Claude; your planners stay in this browser.";}
     else{status(false,"\u25CF Claude AI not connected");$("wnote").textContent="The Claude AI hasn\u2019t been connected to this site yet. Choose Reliable mode under Advanced to use the on-device AI.";}}
   else if(e==="bank"){status(true,"\u25CF No AI needed");$("setup").hidden=true;
     $("wnote").textContent="Uses the built-in activity bank only: instant, free, and works on every device.";}
@@ -119,6 +120,7 @@ async function doEnsure(){
   if(e==="bank")return {ok:false,note:""};
   if(e==="claude"){
     if(!relayUrl())return {ok:false,note:"The Claude AI isn\u2019t connected to this site yet. Choose Reliable mode under Advanced, or use the built-in activity bank."};
+    if(!claudePass())return {ok:false,note:"Claude AI is locked. Unlock it with a planner password, or choose Reliable mode under Advanced for the free on-device AI."};
     if(navigator.onLine===false)return {ok:false,note:"This device is offline, so Claude can\u2019t be reached. Reliable mode works offline once it\u2019s set up."};
     AI.active="claude";return {ok:true,note:""};}
   if(engReady())return {ok:true,note:""};
@@ -139,6 +141,13 @@ async function doEnsure(){
 // Claude mode: Claude (by Anthropic) through the planner's own relay. The page never holds the API key;
 // the relay (worker/ folder) adds it on the server. Set the relay's address in js/config.js.
 // Only a real https address counts (an example like "<your-name>" left in config.js reads as "not connected").
+// Claude is locked until someone enters a planner password. The relay checks it on every request, so the lock
+// can't be skipped by changing this page. Kept outside the "tka:" keys so it never goes into exported backups.
+var CPASS_KEY="thka-claude-pass";
+function claudePass(){try{return sessionStorage.getItem(CPASS_KEY)||localStorage.getItem(CPASS_KEY)||"";}catch(e){return "";}}
+function claudeUnlocked(){return !!relayUrl()&&!!claudePass();}
+function claudeSetPass(p,remember){try{sessionStorage.removeItem(CPASS_KEY);localStorage.removeItem(CPASS_KEY);(remember?localStorage:sessionStorage).setItem(CPASS_KEY,p);}catch(e){}}
+function claudeLock(){try{sessionStorage.removeItem(CPASS_KEY);localStorage.removeItem(CPASS_KEY);}catch(e){}if(AI.active==="claude")AI.active=null;}
 function relayUrl(){return typeof CLAUDE_RELAY_URL==="string"&&/^https:\/\/[a-z0-9.-]+(\/[^\s<>"]*)?$/i.test(CLAUDE_RELAY_URL)?CLAUDE_RELAY_URL:"";}
 function claudeErr(e){var m=String(e&&e.message?e.message:e||"");
   if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return navigator.onLine===false?"this device is offline":"Claude couldn’t be reached, so check the internet connection";
@@ -150,8 +159,10 @@ async function claudeGen(msgs,o){
   var ctl=new AbortController(),tok={c:false,fire:function(){try{ctl.abort();}catch(e){}}};AI.cur=tok;
   var tick=setInterval(function(){if(o.onText&&!tok.c){try{o.onText(acc);}catch(e){}}},1000);
   try{
-    var res=await fetch(relayUrl(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system:sys,messages:rest,max:o.max||300}),signal:ctl.signal,cache:"no-store"});
-    if(!res.ok){var er="";try{er=(await res.json()).error;}catch(x){}throw new Error(er||"Claude answered with error "+res.status);}
+    var res=await fetch(relayUrl(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pass:claudePass(),system:sys,messages:rest,max:o.max||300}),signal:ctl.signal,cache:"no-store"});
+    if(!res.ok){var er="",lk=false;try{var j=await res.json();er=j.error;lk=!!j.locked;}catch(x){}
+      if(res.status===401&&lk){claudeLock();try{$("eng").value="cpu";refresh();}catch(x){}throw new Error((er||"The Claude password wasn\u2019t accepted")+" Claude is locked again; unlock it with a current password, or keep using Reliable mode.");}
+      throw new Error(er||"Claude answered with error "+res.status);}
     var rd=res.body.getReader(),dec=new TextDecoder(),buf="",stop="";
     while(true){
       var r=await rd.read();if(r.done)break;buf+=dec.decode(r.value,{stream:true});
