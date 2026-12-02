@@ -14,7 +14,7 @@
 <header class="hero"><div class="wrap">
   <div class="owl" aria-hidden="true">&#129417;</div>
   <div><h1>Treehouse Kids Academy</h1><p>Lesson Planning Helper &mdash; tell us what the kids are doing, and we&rsquo;ll plan it!</p></div>
-</div><div class="wrap"><nav class="nav" aria-label="Pages"><button class="navb on" data-pg="plan" type="button">&#127795; Lesson Planner</button><button class="navb" data-pg="sign" type="button">&#129311; Sign Language</button></nav></div></header>
+</div><div class="wrap"><nav class="nav" aria-label="Pages"><button class="navb on" data-pg="plan" type="button">&#127795; Lesson Planner</button><button class="navb" data-pg="sign" type="button">&#129311; Sign Language</button><button class="navb rptb" id="rpt-open" type="button">&#128030; Report a bug / Suggest a feature</button></nav></div></header>
 <main class="wrap">
   <div class="notice noprint">&#128274; Your planners stay on this device. The on-device AI never sends anything; if you choose Claude AI, your idea and the activity text are sent to Anthropic to write the activity. Please don&rsquo;t type children&rsquo;s names or any personal details. Always review AI ideas for safety and allergies before using them in class.
     <p class="warnline">&#9888;&#65039; <b>Your planners are saved only in this browser.</b> Clearing your browser data, cookies, or cache will erase them. Please <b>export (save) your planners</b> before you clear or delete anything.</p>
@@ -77,9 +77,11 @@
 </main>
 <dialog id="guard"><div id="gbody"></div></dialog>
 <dialog id="dlg"><div id="dbody"></div></dialog>
+<dialog id="rdlg"><div id="rbody"></div></dialog>
 <div id="pp"></div>
 <!-- The planner code, split into parts that load in this order (each part can use what the earlier parts define). -->
 <script src="js/config.js"></script>
+<script src="js/report.js"></script>
 <script src="js/planner.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/safety.js"></script>
