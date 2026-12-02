@@ -382,6 +382,8 @@ $("skipai").onclick=skipAI;
   var sv=read("tka:engpick",null);if(sv==null)sv=relayUrl()?"claude":read("tka:eng","cpu");
   sv=sv==="browser"?"cpu":sv==="sample"?"bank":sv;if(["claude","cpu","gpu","bank"].indexOf(sv)<0)sv="cpu";if(sv==="claude"&&!relayUrl())sv="cpu";
   $("eng").value=sv;
+  var fv=+read("tka:fe",3);$("fe").value=FEG[fv]?fv:3;$("fel").textContent=FEL[feLevel()];
+  $("fe").oninput=function(){$("fel").textContent=FEL[feLevel()];write("tka:fe",feLevel());};
   var cm=String(read("tka:cm","auto"));$("cm").value=(cm==="auto"||CM[cm])?cm:"auto";
   var pv=String(read("tka:pol","wk"));pv=pv==="999"?"month":pv;$("pol").value=["wk","next","month"].indexOf(pv)>=0?pv:"wk";
   $("auto").checked=read("tka:auto",true)!==false;

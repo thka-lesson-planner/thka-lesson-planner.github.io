@@ -200,7 +200,7 @@ function parseLab(txt){
   var out={},cur=null,re=/^[\s*#>\-]*\**\s*(TITLE|SUMMARY|MATERIALS|STEPS|AGE TIP|COST|STANDARDS)\s*\**\s*:\s*\**\s*(.*)$/i;
   txt.split(/\r?\n/).forEach(function(line){var m=line.match(re);
     if(m){cur=m[1].toUpperCase();out[cur]=m[2]||"";}else if(cur&&line.trim())out[cur]+="\n"+line.trim();});
-  var one=function(s,n){return String(s||"").replace(/[*_`]/g,"").replace(/\s+/g," ").trim().replace(/^["“]|["”]$/g,"").slice(0,n);};
+  var one=function(s,n){return String(s||"").replace(/[*_`]/g,"").replace(/\s+/g," ").trim().replace(/^["“]([^"“”]*)["”]$/,"$1").slice(0,n);};
   var bullets=function(s){return String(s||"").replace(/^[\s\-•*]+/,"");};
   var mats=String(out.MATERIALS||"").split(/;|\n/).map(function(x){return one(bullets(x),80);}).filter(Boolean);
   if(mats.length===1&&mats[0].indexOf(",")>0)mats=mats[0].split(/,\s*/).map(function(x){return one(x,80);}).filter(Boolean);
@@ -216,9 +216,9 @@ function applyAI(a,d,age){var tcs=tipCost(d,age||a.age||3);
   if((d.standards||[]).length){var first=ROWSTD[a.slot],s=d.standards.filter(function(k){return STD[k]&&k!==first;});a.std=[first].concat(s).slice(0,3);}
   a.pol=true;}
 async function rewriteAct(a,instr,age){
-  var msgs=[{role:"system",content:SYS2},{role:"user",content:"Class age: "+AGEL[age]+"\nMonthly theme: "+(a.theme||"none")+"\nPlanner row: "+a.slot+"\nKeep supplies very cheap.\n\nCurrent activity:\n"+toLab({title:a.title,summary:a.summary,materials:a.materials,steps:a.steps,tip:"",cost:"",std:[]})+"\n\nTask: "+instr+"\nWrite the finished activity now in the same format."}];
+  var msgs=[{role:"system",content:AI.active==="claude"?claudeSysRew():SYS2},{role:"user",content:"Class age: "+AGEL[age]+"\nMonthly theme: "+(a.theme||"none")+"\nPlanner row: "+a.slot+"\nKeep supplies very cheap.\n"+feLine()+"\n\nCurrent activity:\n"+toLab({title:a.title,summary:a.summary,materials:a.materials,steps:a.steps,tip:"",cost:"",std:[]})+"\n\nTask: "+instr+"\nWrite the finished activity now in the same format."}];
   var t0=Date.now();
-  var txt=await aiGen(msgs,{max:290,temp:0.7,onText:function(t){var sec=Math.round((Date.now()-t0)/1000);say((AI.tag||"\u2728 Working a little magic")+" \u2014 "+magic(sec)+"\u2026 "+sec+"s");}});
+  var txt=await aiGen(msgs,{max:AI.active==="claude"?450:290,temp:0.7,onText:function(t){var sec=Math.round((Date.now()-t0)/1000);say((AI.tag||"\u2728 Working a little magic")+" \u2014 "+magic(sec)+"\u2026 "+sec+"s");}});
   return AI.stop?null:parseLab(txt);}
 // If this device runs the AI slowly, quietly move to the faster Light size (automatic mode only) and remember it.
 async function speedCheck(){
@@ -285,6 +285,34 @@ var SYSG="You are a warm, wildly imaginative early-childhood teacher at Treehous
 "TITLE: Puddle Detectives\nSUMMARY: Little detectives splash and squeeze to solve the case of the vanished puddle.\nMATERIALS: shallow tray; water; sponges; chalk\nSTEPS: Give each detective a sponge badge and announce a puddle has vanished | Splash the tray and squeeze sponges to rescue the puddle | Chalk a circle where it used to be and cheer for the solved case\nAGE TIP: Let younger children just splash while older ones count their squeezes.\nCOST: About $2\nSTANDARDS: SC, PH, SE\n"+
 "Rules: match the child's age; cheap household or recycled items only; exactly 3 short steps of under 15 words each; under age 3 no small parts or choking hazards; no children's names.\n"+
 "SAFETY: an adult is always with the children. Never include fire or heat, sharp tools, chemicals or cleaners, jumping or climbing from heights, deep water, bags or strings near faces, or children eating grapes, nuts, popcorn, hard candy or hot dogs. Use only safe, taste-safe or pretend materials.";
+// ---------- Claude mode: roomier instructions than the small on-device models need ----------
+// Same labels as above, so the same reader, checks and safety scan apply to Claude's answers.
+function stdLine(){var ks=Object.keys(STD);return "STANDARDS: two or three codes from "+ks.join(", ")+"\n("+ks.map(function(k){return k+" "+STD[k][0];}).join(", ")+". Pick what the activity really teaches.)";}
+var CL_FORMAT="Answer in exactly this format, one label per line, and nothing else (no headings, no markdown, no bold):\n"+
+"TITLE: a catchy title, 7 words or fewer\n"+
+"SUMMARY: one or two sentences on what the children do and what they learn\n"+
+"MATERIALS: item; item; item (cheap household, classroom or recycled items, separated by ;)\n"+
+"STEPS: step | step | step | step (3 to 5 clear steps a teacher can follow, each one or two sentences, separated by |)\n"+
+"AGE TIP: one or two sentences on adapting it for younger or older children (never about money)\n"+
+"COST: a rough supply cost, like About $3\n";
+var CL_RULES="Use every listed material in a step. Match the class age and attention span. Keep it gentle, cheerful and inclusive: nothing scary, gross or violent, and no children's names.\n"+
+"SAFETY: an adult is always with the children. Never include fire or heat, sharp tools, chemicals or cleaners, jumping or climbing from heights, deep water, bags or strings near faces, or children eating grapes, nuts, popcorn, hard candy or hot dogs. Under age 3, no small parts or choking hazards. Use only safe, taste-safe or pretend materials.\n"+
+"Sports and games (lacrosse, soccer, hockey, football, baseball, karate and so on): make a gentle preschool version with foam or plastic scoops, soft balls, cones, buckets and targets; take turns, and skip tackling, hitting, checking, real sticks or bats, and any contact between children.";
+function claudeSysGen(){return "You are a warm, imaginative early-childhood teacher at Treehouse Kids Academy in Idaho, planning for a real classroom. Invent ONE brand-new activity from the teacher's idea that a teacher could run tomorrow with little preparation.\n"+
+  "Use the teacher's own words (the animal, toy or topic) in the title and steps, and give it a hook children will remember, such as a pretend role, a mission, a story or a surprise. Avoid worksheets and generic crafts.\n"+
+  CL_FORMAT+stdLine()+"\n"+CL_RULES;}
+function claudeSysRew(){return "You are a warm, imaginative early-childhood teacher at Treehouse Kids Academy in Idaho. You improve an existing classroom activity so it is memorable, safe and cheap, and easy for a teacher to run.\n"+
+  "Keep the activity's own subject and planner row: do not add math to a literacy activity, or reading to a math one. Keep what the teacher wrote unless the task asks for a change.\n"+
+  CL_FORMAT+stdLine()+"\n"+CL_RULES;}
+// ---------- Fun or educational? (the slider in the Make an activity box; used by every AI mode) ----------
+var FEL={1:"🎈 All about fun",2:"Mostly fun",3:"⚖️ Balanced",4:"Mostly learning",5:"🎓 All about learning"};
+var FEG={1:"Make it mostly about play, laughter and imagination; the learning can be light and hidden in the fun.",
+  2:"Lean playful: lots of fun, with one simple learning goal woven in.",
+  3:"Balance fun and learning equally.",
+  4:"Lean educational: a clear learning goal that every step practices, still playful.",
+  5:"Make it mostly about learning: a clear, age-appropriate learning goal from the standards, steps that build the skill, and a quick way to check what the children learned. Keep it engaging."};
+function feLevel(){var el=$("fe"),v=el?+el.value:3;return FEG[v]?v:3;}
+function feLine(){return "Fun or educational: "+FEG[feLevel()];}
 // Stops a draft the moment it is clearly going wrong, so no time is wasted finishing a bad one
 function earlyWhy(s,age){
   if(s.length>60&&!/TITLE\s*:/i.test(s))return "its answer was not in the right format";
@@ -293,11 +321,11 @@ function earlyWhy(s,age){
   return f.length?"it is unsafe: "+f[0].msg:"";}
 async function genAct(idea,slot,theme,age,avoid,others){
   var base="Class age: "+AGEL[age]+". "+AGEG[age]+"\nTeacher's idea: \u201C"+idea+"\u201D\nMonthly theme: "+(theme||"none")+"\nPlanner row: "+slot+" ("+(ROWHINT[slot]||"a classroom activity")+")\n"+
-    (avoid&&avoid.length?"Already planned this week (make something clearly different): "+avoid.join("; ")+"\n":"")+"Invent the activity now in exactly the labeled format.";
-  var msgs=[{role:"system",content:SYSG},{role:"user",content:base}],temps=[0.8,0.9];AI.lastWhy="";AI.unsafeHit=false;
+    (avoid&&avoid.length?"Already planned this week (make something clearly different): "+avoid.join("; ")+"\n":"")+feLine()+"\nInvent the activity now in exactly the labeled format.";
+  var msgs=[{role:"system",content:AI.active==="claude"?claudeSysGen():SYSG},{role:"user",content:base}],temps=[0.8,0.9];AI.lastWhy="";AI.unsafeHit=false;
   for(var t=0;t<(AI.active==="claude"?2:(AI.tps&&AI.tps<6)?1:(AI.tps&&AI.tps>=8)?3:2)&&!AI.stop&&!AI.deadHit;t++){
     var t0=Date.now(),retry=t?" (one more try)":"";
-    if(t===2)temps[2]=1.0;var txt=await aiGen(msgs,{max:(AI.active==="claude"?250:(AI.tps&&AI.tps<6)?140:180),temp:temps[t]||1.0,abortIf:function(s){return !!earlyWhy(s,age);},onText:function(s){var sec=Math.round((Date.now()-t0)/1000);say((AI.tag||"\u2728 Imagining")+retry+" \u2014 "+magic(sec)+"\u2026 "+sec+"s");}});
+    if(t===2)temps[2]=1.0;var txt=await aiGen(msgs,{max:(AI.active==="claude"?450:(AI.tps&&AI.tps<6)?140:180),temp:temps[t]||1.0,abortIf:function(s){return !!earlyWhy(s,age);},onText:function(s){var sec=Math.round((Date.now()-t0)/1000);say((AI.tag||"\u2728 Imagining")+retry+" \u2014 "+magic(sec)+"\u2026 "+sec+"s");}});
     if(AI.timedOut){AI.slowHit=true;return null;}
     if(AI.stop)return null;
     var ew=earlyWhy(txt,age),d=ew?null:parseLab(txt),why=ew?[ew]:(d?draftIssues(d,{idea:idea,age:age,others:others||[],loose:t>=1}):["its answer was not in the right format"]);
