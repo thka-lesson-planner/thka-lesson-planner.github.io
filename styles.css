@@ -128,3 +128,19 @@ body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .aitag{background:#FFE9A8;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
 #msg.cancelled{background:#FFF1D6;border:2px solid #F0C36A;border-radius:12px;padding:8px 12px;color:#7A4B00}
 #stop:disabled{opacity:.7;cursor:wait}
+/* Kids Plan-It */
+.kids h3{margin:12px 0 6px;color:var(--bark);font-size:18px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.kt{font:inherit;font-weight:800;font-size:14px;line-height:1.2;border:3px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:92px;text-align:center}
+.kt .ke{font-size:36px;line-height:1}
+.kt:hover{border-color:var(--sun)}
+.kt.on{border-color:var(--coral);background:#FFF1EC;box-shadow:0 0 0 2px var(--coral)}
+.kt:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.kmsg{font-weight:800;color:var(--bark);min-height:1.4em;font-size:16px}
+.kspin{display:inline-block;animation:kspin 2s linear infinite}
+@keyframes kspin{to{transform:rotate(360deg)}}
+.kres .kbig{font-size:60px;text-align:center;line-height:1.1}
+.kres h3{font-size:24px;text-align:center;margin:6px 0}
+.kres .ksum{font-size:17px;text-align:center}
+.kres li{font-size:17px;margin:6px 0}
+@media (prefers-reduced-motion:reduce){.kspin{animation:none}}
