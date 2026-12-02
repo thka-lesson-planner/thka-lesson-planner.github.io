@@ -138,7 +138,8 @@ async function doEnsure(){
 }
 // Claude mode: Claude (by Anthropic) through the planner's own relay. The page never holds the API key;
 // the relay (worker/ folder) adds it on the server. Set the relay's address in js/config.js.
-function relayUrl(){return typeof CLAUDE_RELAY_URL==="string"&&/^https:\/\//.test(CLAUDE_RELAY_URL)?CLAUDE_RELAY_URL:"";}
+// Only a real https address counts (an example like "<your-name>" left in config.js reads as "not connected").
+function relayUrl(){return typeof CLAUDE_RELAY_URL==="string"&&/^https:\/\/[a-z0-9.-]+(\/[^\s<>"]*)?$/i.test(CLAUDE_RELAY_URL)?CLAUDE_RELAY_URL:"";}
 function claudeErr(e){var m=String(e&&e.message?e.message:e||"");
   if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return navigator.onLine===false?"this device is offline":"Claude couldn’t be reached, so check the internet connection";
   return m.replace(/\s+/g," ").slice(0,160)||"unknown problem";}
