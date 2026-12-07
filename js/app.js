@@ -308,7 +308,7 @@ busyUI=function(b){__busyUI(b);var s=$("skipai");clearTimeout(AI.skT);
 function skipAI(){if(!AI.busy)return;AI.skip=true;AI.stop=true;if(AI.cur){AI.cur.c=true;try{if(AI.cur.fire)AI.cur.fire();}catch(e){}}try{if(AI.web&&AI.web.interruptGenerate)AI.web.interruptGenerate();}catch(e){}
   var w=AI.waiters;AI.waiters=[];w.forEach(function(f){try{f();}catch(e){}});__say("⚡ Switching to a quick built-in idea…");}
 
-// ===== G. Plan the week: every activity type on every day (the AI imagines one per day, the bank fills the rest instantly) =====
+// ===== G. Plan the week: every activity type on every day (Claude writes them all; other modes imagine one per day and the bank fills the rest) =====
 function pickRowsN(n,use,focus,exclude){exclude=exclude||[];if(n<=0)return [];var g=Math.min(n,Object.keys(GROUPS).length),rows=pickRows(g,use,focus).filter(function(r){return exclude.indexOf(r)<0;});
   var rest=shuf(ROWS.filter(function(r){return rows.indexOf(r)<0&&exclude.indexOf(r)<0;}));while(rows.length<n&&rest.length)rows.push(rest.shift());return rows.slice(0,n);}
 async function planWeek(){
@@ -329,15 +329,18 @@ async function planWeek(){
     p.acts.forEach(function(x){use[x.slot]=(use[x.slot]||0)+1;});
     var avoid=weekTitles(k),bavoid={};
     if($("eng").value!=="bank"){say(engReady()?"✨ Imagining your week…":"✨ Waking up the AI helper… I’ll start the moment it’s ready.");eng=await untilCancel(ensureAI());}
+    // With Claude unlocked, Claude writes every activity (a fresh one costs about the same as polishing a bank idea,
+    // and nothing repeats), so allow it longer than the usual 4.5-minute limit. Other modes: one AI idea per day.
+    var allAI=eng.ok&&AI.active==="claude";if(allAI)AI.deadline=Date.now()+15*60000;
     for(var i=0;i<days.length&&!AI.stop;i++){
       var dd=days[i].d,dt2=pd(k);dt2.setDate(dt2.getDate()+dd);var dth=ths.length?ths[i%ths.length]:th.t,rows=pickRowsN(days[i].need,use,idea,days[i].have);
       rows.forEach(function(r){use[r]=(use[r]||0)+1;});
       for(var j=0;j<rows.length&&!AI.stop;j++){
         var a=null;done++;
-        if(j===0&&eng.ok&&!AI.slowHit&&!AI.deadHit){AI.tag="✨ Imagining "+DAYS[dd]+" ("+done+" of "+total+")";var t0=Date.now();
+        if((j===0||allAI)&&eng.ok&&!AI.slowHit&&!AI.deadHit){AI.tag="✨ Imagining "+DAYS[dd]+" ("+done+" of "+total+")";var t0=Date.now();
           var g=await genAct(idea,rows[j],dth,age,avoid,p.acts);tAI+=Date.now()-t0;
           if(AI.stop&&AI.skip){AI.stop=false;AI.skip=false;eng={ok:false,note:"you chose quick ideas"};}
-          if(g){a=makeAct(g,idea,age,only,rows[j],dth);aiMade++;}else if(!AI.stop)failed++;}
+          if(g){a=makeAct(g,idea,age,only,rows[j],dth);aiMade++;}else if(!AI.stop){failed++;if(allAI&&failed>=6)allAI=false;}}
         if(!a&&!AI.stop){var bd=bankAct(dth,rows[j],age,idea,bavoid);a=toAct(bd,idea,age,only,rows[j]);a.theme=dth;a.bk=true;bankMade++;}
         if(a){a.month=dt2.getMonth();a.day=dd;p.acts.push(a);avoid.push(a.title);made++;save();V.view="plan";render();if(aiMade===1&&j===0&&i<days.length-1&&!a.bk)await speedCheck();}}}
     if(typed&&made)$("idea").value="";
