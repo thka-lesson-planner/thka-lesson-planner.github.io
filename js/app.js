@@ -308,18 +308,18 @@ busyUI=function(b){__busyUI(b);var s=$("skipai");clearTimeout(AI.skT);
 function skipAI(){if(!AI.busy)return;AI.skip=true;AI.stop=true;if(AI.cur){AI.cur.c=true;try{if(AI.cur.fire)AI.cur.fire();}catch(e){}}try{if(AI.web&&AI.web.interruptGenerate)AI.web.interruptGenerate();}catch(e){}
   var w=AI.waiters;AI.waiters=[];w.forEach(function(f){try{f();}catch(e){}});__say("⚡ Switching to a quick built-in idea…");}
 
-// ===== G. Plan the week: several activities per day (the AI imagines one per day, the bank fills the rest instantly) =====
+// ===== G. Plan the week: every activity type on every day (the AI imagines one per day, the bank fills the rest instantly) =====
 function pickRowsN(n,use,focus,exclude){exclude=exclude||[];if(n<=0)return [];var g=Math.min(n,Object.keys(GROUPS).length),rows=pickRows(g,use,focus).filter(function(r){return exclude.indexOf(r)<0;});
   var rest=shuf(ROWS.filter(function(r){return rows.indexOf(r)<0&&exclude.indexOf(r)<0;}));while(rows.length<n&&rest.length)rows.push(rest.shift());return rows.slice(0,n);}
 async function planWeek(){
   if(AI.busy)return;
   if(!(await guardIdea()))return;
   if(ideaStop($("idea").value.trim(),+$("age").value))return;
-  var age=+$("age").value,only=$("gm").value,t0d=today0(),base=nextWeekday(t0d),k=isoOf(mondayOf(base)),p=plan(k),typed=$("idea").value.trim().slice(0,300),per=3;
+  var age=+$("age").value,only=$("gm").value,t0d=today0(),base=nextWeekday(t0d),k=isoOf(mondayOf(base)),p=plan(k),typed=$("idea").value.trim().slice(0,300);
   var days=[],upcoming=0,startD=(base.getDay()+6)%7;
-  for(var d=startD;d<5;d++){upcoming++;var have=p.acts.filter(function(x){return x.day===d;});if(have.length<per)days.push({d:d,have:have.map(function(x){return x.slot;}),need:per-have.length});}
+  for(var d=startD;d<5;d++){upcoming++;var have=p.acts.filter(function(x){return x.day===d;});var hs=have.map(function(x){return x.slot;}),miss=ROWS.filter(function(r){return hs.indexOf(r)<0;}).length;if(miss)days.push({d:d,have:hs,need:miss});}
   if(!upcoming){say("That week is already over. Pick a current or future week on the calendar first.");return;}
-  if(!days.length){say("Every day from today to Friday already has "+per+" or more activities. Remove or move one to plan more.");return;}
+  if(!days.length){say("Every day from today to Friday already has every activity type. Remove or move one to plan more.");return;}
   var idea=typed||themeStr(p)||"";
   if(!idea){say("Type an idea for the week first (like “dinosaurs and counting”), or give this week a theme, and I’ll plan the rest of this week around it.");$("idea").focus();return;}
   V.wk=k;V.m=base.getMonth();AI.speedNote="";AI.busy=true;AI.stop=false;busyUI(true);
