@@ -2,22 +2,22 @@
 /* Backup (export/import), several themes per week, auto-sizing text boxes, printing, and the theme dropdown. */
 // ---------- Backup: export and import all planners ----------
 function exportAll(){
-  var o={app:"treehouse-kids-planner",version:1,exported:new Date().toISOString(),data:{}};
+  var o={app:"lesson-planning-helper",version:1,exported:new Date().toISOString(),data:{}};
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("tka:")===0&&!/^tka:(gguf|wllm|gpubad|cap)/.test(k))o.data[k]=localStorage.getItem(k);}}catch(e){}
   var blob=new Blob([JSON.stringify(o)],{type:"application/json"}),a=document.createElement("a"),d=new Date();
-  a.href=URL.createObjectURL(blob);a.download="treehouse-planners-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
+  a.href=URL.createObjectURL(blob);a.download="lesson-planner-backup-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
   document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
   write("tka:lastexport",d.toISOString());updateBackupNote();}
 function importAll(file){
   if(!file)return;var fr=new FileReader();
   fr.onload=function(){try{var o=JSON.parse(String(fr.result||"{}"));
-    if(!o||o.app!=="treehouse-kids-planner"||!o.data||typeof o.data!=="object")throw new Error("bad file");
+    if(!o||(o.app!=="lesson-planning-helper"&&o.app!=="treehouse-kids-planner")||!o.data||typeof o.data!=="object")throw new Error("bad file");
     var plans=o.data["tka:plans"]?JSON.parse(o.data["tka:plans"]):{},n=Object.keys(plans).length;
     if(!confirm("Import "+n+" saved week"+(n===1?"":"s")+" from this backup? Weeks with the same date will be replaced by the backup. Your other weeks stay."))return;
     Object.keys(plans).forEach(function(k){DB[k]=plans[k];});
     Object.keys(o.data).forEach(function(k){if(k!=="tka:plans"&&/^tka:(focus|bud|pol|auto|cm|eng|stdcfg)$/.test(k)){try{localStorage.setItem(k,o.data[k]);}catch(e){}}});
     try{stdLoad();stdScrub();buildSYSG();}catch(e){}SC.last="";save();render();scanAll();say("Imported "+n+" week"+(n===1?"":"s")+" from your backup.");
-  }catch(e){alert("That doesn’t look like a Treehouse planner backup file. Choose the .json file you exported from this planner.");}};
+  }catch(e){alert("That doesn’t look like a planner backup file. Choose the .json file you exported from this planner.");}};
   fr.readAsText(file);}
 function updateBackupNote(){var el=$("bk-note");if(!el)return;var l=read("tka:lastexport",""),n=0;Object.keys(DB).forEach(function(k){if(DB[k]&&DB[k].acts)n+=DB[k].acts.length;});
   el.textContent=l?"Last export: "+new Date(l).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+".":(n?"You haven’t exported yet. Do it now so your work is safe.":"");}
@@ -55,7 +55,7 @@ document.addEventListener("input",function(e){if(e.target.classList&&e.target.cl
 var PS={SE:"Social & Emotional",AL:"Approaches to Learning",LL:"Language & Literacy",MA:"Mathematics",SC:"Science & Discovery",PH:"Physical Dev. & Health",CA:"Creative Arts"};
 function doPrint(kind,html){$("pp").innerHTML=html;document.body.setAttribute("data-print",kind);window.print();}
 window.addEventListener("afterprint",function(){document.body.removeAttribute("data-print");$("pp").innerHTML="";});
-function pHead(t){return "<div class=\"ph\"><div class=\"pt\">Treehouse Kids Academy</div><div>"+t+"</div></div>";}
+function pHead(t){return "<div class=\"ph\"><div class=\"pt\">Lesson Planning Helper</div><div>"+t+"</div></div>";}
 function pwHtml(k){var p=plan(k),h=pHead("Weekly Lesson Plan");
   h+="<table class=\"hh\"><tr><td>Classroom: "+esc(p.classroom)+"</td><td>Week of: "+pd(k).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})+"</td></tr><tr><td>Theme: "+esc(themeStr(p))+"</td><td>Character Education: "+esc(p.char)+"</td></tr><tr><td>Bible Lesson: "+esc(p.bible)+"</td><td>Sign Language: "+esc(p.sign)+"</td></tr></table>";
   h+="<table class=\"w8\" style=\"margin-top:6px\"><colgroup><col style=\"width:11%\"><col style=\"width:15%\"><col style=\"width:15%\"><col style=\"width:15%\"><col style=\"width:15%\"><col style=\"width:15%\"><col style=\"width:14%\"></colgroup><tr><th>Activity</th>"+DAYS.map(function(d){return "<th>"+d+"</th>";}).join("")+"<th>Standard Addressed</th></tr>";

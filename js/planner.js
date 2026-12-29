@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Joaquin Ruby and Athena Gilbertson. All rights reserved. DO NOT REMOVE. */
-/* Treehouse Kids Academy Lesson Planner: data, helpers, rendering, page events, placing activities and the built-in activity bank. */
+/* Lesson Planning Helper: data, helpers, rendering, page events, placing activities and the built-in activity bank. */
 // ---------- Data ----------
 var MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var ME=["\u26C4","\u2764\uFE0F","\uD83C\uDF08","\uD83E\uDD8B","\uD83C\uDF38","\uD83D\uDC19","\uD83C\uDDFA\uD83C\uDDF8","\uD83E\uDD29","\uD83C\uDF4E","\uD83C\uDF83","\uD83E\uDD83","\uD83C\uDF84"];

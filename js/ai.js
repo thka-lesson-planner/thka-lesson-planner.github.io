@@ -12,7 +12,7 @@ var CMORDER=["light","balanced","heavy"];
 var WEBLLM_URL="https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.83/+esm";
 var WM={id:"Qwen2.5-1.5B-Instruct-q4f16_1-MLC"};
 var AI={busy:false,stop:false,gpu:null,active:null,loading:null,cpu:null,cpuKey:null,wmod:null,web:null,webMod:null,tag:"",cur:null,pending:null,waiters:[],primed:null,lastSec:0};
-var SYS2="You are a warm, creative early-childhood teacher at Treehouse Kids Academy in Idaho. You rewrite classroom activities so they are cute, memorable, safe and cheap. Keep everything SHORT.\n"+
+var SYS2="You are a warm, creative early-childhood teacher in Idaho. You rewrite classroom activities so they are cute, memorable, safe and cheap. Keep everything SHORT.\n"+
 "Answer in EXACTLY this format, one label per line, with nothing else:\n"+
 "TITLE: cute title, 6 words or fewer\nSUMMARY: one short sentence\nMATERIALS: item; item; item\nSTEPS: step | step | step\nAGE TIP: one short sentence on adapting for younger or older children, never about money\nCOST: like About $3\nSTANDARDS: two or three codes from LL, MA, SC, PH, CA, SE, AL\n"+
 "(LL language/literacy, MA math, SC science, PH physical, CA creative arts, SE social-emotional, AL approaches to learning. Pick what the activity really teaches.)\n"+
@@ -287,7 +287,7 @@ function pickRows(n,use,focus){
   rows.forEach(function(r){use[r]=(use[r]||0)+1;});return shuf(rows);}
 // ---------- Imagining activities from the teacher's own words (AI first) ----------
 var ROWHINT={"Song & Fingerplays":"a song, chant or fingerplay with motions","Story":"story time with a book or a told story, plus a way for children to join in","Art":"a hands-on art or craft project","Literacy":"a letter, sound, rhyme or word game","Math":"counting, shapes, sorting, patterns or measuring","Science":"a hands-on exploration or simple experiment","Gross Motor Skill":"big body movement and active play","Music & Movement":"music, rhythm and dancing"};
-var SYSG="You are a warm, wildly imaginative early-childhood teacher at Treehouse Kids Academy in Idaho. You invent ONE brand-new classroom activity from a teacher's idea. Keep it SHORT.\n"+
+var SYSG="You are a warm, wildly imaginative early-childhood teacher in Idaho. You invent ONE brand-new classroom activity from a teacher's idea. Keep it SHORT.\n"+
 "Give it a playful hook (a pretend role, secret mission, mystery or surprise) and use the teacher's own words (the animal, toy or topic) in the title and steps. Never a plain worksheet or generic craft.\n"+
 "Answer in EXACTLY this format, one label per line, with nothing else:\n"+
 "TITLE: cute title, 6 words or fewer\nSUMMARY: one short sentence\nMATERIALS: item; item; item\nSTEPS: step | step | step\nAGE TIP: one short sentence on adapting for younger or older children, never about money\nCOST: like About $3\nSTANDARDS: two or three codes from LL, MA, SC, PH, CA, SE, AL\n"+
@@ -309,10 +309,10 @@ var CL_FORMAT="Answer in exactly this format, one label per line, and nothing el
 var CL_RULES="Use every listed material in a step. Match the class age and attention span. Keep it gentle, cheerful and inclusive: nothing scary, gross or violent, and no children's names.\n"+
 "SAFETY: an adult is always with the children. Never include fire or heat, sharp tools, chemicals or cleaners, jumping or climbing from heights, deep water, bags or strings near faces, or children eating grapes, nuts, popcorn, hard candy or hot dogs. Under age 3, no small parts or choking hazards. Use only safe, taste-safe or pretend materials.\n"+
 "Sports and games (lacrosse, soccer, hockey, football, baseball, karate and so on): make a gentle preschool version with foam or plastic scoops, soft balls, cones, buckets and targets; take turns, and skip tackling, hitting, checking, real sticks or bats, and any contact between children.";
-function claudeSysGen(){return "You are a warm, imaginative early-childhood teacher at Treehouse Kids Academy in Idaho, planning for a real classroom. Invent ONE brand-new activity from the teacher's idea that a teacher could run tomorrow with little preparation.\n"+
+function claudeSysGen(){return "You are a warm, imaginative early-childhood teacher in Idaho, planning for a real classroom. Invent ONE brand-new activity from the teacher's idea that a teacher could run tomorrow with little preparation.\n"+
   "Use the teacher's own words (the animal, toy or topic) in the title and steps, and give it a hook children will remember, such as a pretend role, a mission, a story or a surprise. Avoid worksheets and generic crafts.\n"+
   CL_FORMAT+stdLine()+"\n"+CL_RULES;}
-function claudeSysRew(){return "You are a warm, imaginative early-childhood teacher at Treehouse Kids Academy in Idaho. You improve an existing classroom activity so it is memorable, safe and cheap, and easy for a teacher to run.\n"+
+function claudeSysRew(){return "You are a warm, imaginative early-childhood teacher in Idaho. You improve an existing classroom activity so it is memorable, safe and cheap, and easy for a teacher to run.\n"+
   "Keep the activity's own subject and planner row: do not add math to a literacy activity, or reading to a math one. Keep what the teacher wrote unless the task asks for a change.\n"+
   CL_FORMAT+stdLine()+"\n"+CL_RULES;}
 // ---------- Fun or educational? (the slider in the Make an activity box; used by every AI mode) ----------

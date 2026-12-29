@@ -1,6 +1,6 @@
 /*
   coi-serviceworker.js
-  Treehouse Kids Academy Lesson Planner.
+  Lesson Planning Helper.
 
   GitHub Pages cannot send the two security headers that let the browser use several
   processor cores for the on-device AI. This small file adds them. Put it in the same

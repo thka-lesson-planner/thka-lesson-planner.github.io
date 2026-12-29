@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Joaquin Ruby and Athena Gilbertson. All rights reserved. DO NOT REMOVE. */
 /*
-  Treehouse Kids Academy Lesson Planner: Claude AI relay (Cloudflare Worker).
+  Lesson Planning Helper: Claude AI relay (Cloudflare Worker).
 
   The planner website is public, so it must never hold the Anthropic API key. Instead the page
   sends its prompt here; this worker adds the key (stored as an encrypted Cloudflare secret
