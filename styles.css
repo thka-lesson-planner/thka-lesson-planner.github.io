@@ -5,7 +5,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito","Treb
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 .hero{background:linear-gradient(180deg,var(--sky),#EAF7E9);padding:calc(18px + env(safe-area-inset-top,0px)) 0 34px;border-bottom:6px dotted var(--leaf);position:relative}
 .hero .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.owl{font-size:58px;line-height:1;background:#fff;border-radius:50%;width:84px;height:84px;display:grid;place-items:center;border:4px solid var(--bark);box-shadow:0 4px 0 var(--bark)}
+.logo{font-size:58px;line-height:1;background:#fff;border-radius:50%;width:84px;height:84px;display:grid;place-items:center;border:4px solid var(--bark);box-shadow:0 4px 0 var(--bark)}
 .hero h1{margin:0;font-size:clamp(24px,4vw,36px);color:var(--bark)}
 .hero p{margin:2px 0 0;color:#4B6A57;font-weight:600}
 .notice{background:#FFF1BF;border:2px dashed #E7B93E;border-radius:14px;padding:8px 14px;font-size:14px;margin:16px 0}
